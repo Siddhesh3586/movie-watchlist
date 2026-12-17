@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Movie Watchlist — What are we watching tonight?</title>
+<meta name="description" content="A mobile-first movie watchlist: browse 24 hand-picked films, save what you want to watch, rate what you have seen, and let the tonight-picker decide when you cannot. Saved in your browser.">
+<meta name="theme-color" content="#14100d">
+<meta property="og:title" content="Movie Watchlist — What are we watching tonight?">
+<meta property="og:description" content="Save films, rate them, and spin the tonight-picker when the group chat cannot decide.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://siddhesh3586.github.io/movie-watchlist/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2314100d'/%3E%3Crect x='10' y='16' width='44' height='32' rx='4' fill='none' stroke='%23e8b34b' stroke-width='4'/%3E%3Cpath d='M18 16v32M46 16v32' stroke='%23e8b34b' stroke-width='4' stroke-dasharray='5 6'/%3E%3Cpath d='M29 25l12 7-12 7z' fill='%23c93b2e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="marquee" aria-hidden="true"><span id="marqueeTrack"></span></div>
+
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Movie Watchlist home">
+    <span class="brand-mark" aria-hidden="true">▶</span>
+    <span>Watch<em>list</em></span>
+  </a>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light matinee theme" title="Theme">☀</button>
+    <button class="add-btn" id="openAddBtn" type="button">+ Add film</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero reveal">
+    <p class="eyebrow">Now showing · your browser, your list</p>
+    <h1>What are we<br>watching <span class="hl">tonight?</span></h1>
+    <p class="sub">Twenty-four hand-picked films to browse, a watchlist that remembers, star ratings for what you have seen — and a picker for the nights nobody can decide.</p>
+
+    <div class="stats" role="group" aria-label="Your movie numbers">
+      <div class="stat"><b><span data-stat="want">0</span></b><span>to watch</span></div>
+      <div class="stat"><b><span data-stat="watched">0</span></b><span>watched</span></div>
+      <div class="stat"><b><span data-stat="hours">0</span><small>h</small></b><span>screen time</span></div>
+      <div class="stat"><b><span data-stat="avg">—</span></b><span>avg. your rating</span></div>
+    </div>
+
+    <div class="picker card-pop">
+      <div class="picker-copy">
+        <h2>Can’t decide?</h2>
+        <p>Let the projector choose from your watchlist — or from everything below if your list is empty.</p>
+        <div class="picker-opts">
+          <label class="check"><input type="checkbox" id="shortOnly"> Under 2 hours only</label>
+          <label class="check"><input type="checkbox" id="unwatchedOnly" checked> Unwatched only</label>
+        </div>
+      </div>
+      <div class="picker-stage">
+        <div class="picker-screen" id="pickerScreen" aria-live="polite">
+          <span class="picker-idle">🎞</span>
+          <strong id="pickerTitle">The screen is dark…</strong>
+          <small id="pickerMeta">Tap spin and commit. No re-rolls. (Okay, maybe one.)</small>
+        </div>
+        <button class="spin-btn" id="spinBtn" type="button">🎲 Spin for tonight</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls reveal" aria-label="Find a film">
+    <label class="search">
+      <span aria-hidden="true">⌕</span>
+      <input id="searchInput" type="search" placeholder="Search title, director, mood…  ( / )" autocomplete="off" aria-label="Search films">
+      <button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button>
+    </label>
+    <div class="row-between">
+      <div class="tabs" role="tablist" aria-label="Lists">
+        <button role="tab" data-tab="all" aria-selected="true" class="tab active" type="button">Discover</button>
+        <button role="tab" data-tab="want" aria-selected="false" class="tab" type="button">Watchlist <span class="pill" id="wantPill">0</span></button>
+        <button role="tab" data-tab="watched" aria-selected="false" class="tab" type="button">Watched <span class="pill" id="watchedPill">0</span></button>
+        <button role="tab" data-tab="fav" aria-selected="false" class="tab" type="button">★ Favourites</button>
+      </div>
+      <label class="sort">Sort
+        <select id="sortSelect" aria-label="Sort films">
+          <option value="curated">Curated</option>
+          <option value="year-desc">Newest first</option>
+          <option value="year-asc">Oldest first</option>
+          <option value="runtime-asc">Shortest first</option>
+          <option value="runtime-desc">Longest first</option>
+          <option value="rating-desc">My rating</option>
+          <option value="title">A–Z</option>
+        </select>
+      </label>
+    </div>
+    <div class="chips" id="genreChips" aria-label="Filter by genre"></div>
+    <div class="chips moods" id="moodChips" aria-label="Filter by mood"></div>
+    <p class="result-line" id="resultLine" aria-live="polite"></p>
+  </section>
+
+  <section id="grid" class="grid" aria-label="Films"></section>
+  <div id="empty" class="empty" hidden>
+    <div class="empty-art" aria-hidden="true">🍿</div>
+    <h2 id="emptyTitle">Nothing on this reel</h2>
+    <p id="emptyText">Try a different search or filter.</p>
+    <button class="ghost-btn" id="emptyReset" type="button">Show everything</button>
+  </div>
+
+  <section class="insights reveal" aria-label="Your taste so far">
+    <h2>Your taste, so far</h2>
+    <p class="section-note">Built from the films you mark watched. Rate a few and this starts to look like you.</p>
+    <div class="insight-grid">
+      <div class="panel">
+        <h3>Genres you actually watch</h3>
+        <div id="genreBars"><p class="muted">Mark a film as watched and its genre lands here.</p></div>
+      </div>
+      <div class="panel">
+        <h3>Top rated by you</h3>
+        <ol id="topRated" class="top-list"><li class="muted">No ratings yet — tap ★ on any film you have seen.</li></ol>
+        <button class="ghost-btn small" id="copyListBtn" type="button">Copy my watchlist as text</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Posters are original typographic art made in CSS — no copyrighted artwork. Your lists, ratings and notes live only in this browser (localStorage).</p>
+    <p><button class="link-btn" id="resetBtn" type="button">Reset my data</button></p>
+  </footer>
+</main>
+
+<!-- Detail sheet -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<section class="sheet" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+  <button class="sheet-close" id="detailClose" type="button" aria-label="Close details">×</button>
+  <div id="detailBody"></div>
+</section>
+
+<!-- Add film sheet -->
+<section class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle" hidden>
+  <button class="sheet-close" id="addClose" type="button" aria-label="Close add film form">×</button>
+  <h2 id="addTitle" class="sheet-h">Add your own film</h2>
+  <p class="muted">Anything the catalogue missed. It joins your lists like any other film.</p>
+  <form id="addForm" novalidate>
+    <label>Title *<input name="title" required maxlength="80" placeholder="e.g. The Lunchbox"></label>
+    <div class="form-row">
+      <label>Year<input name="year" type="number" min="1900" max="2100" placeholder="2013"></label>
+      <label>Runtime (min)<input name="runtime" type="number" min="1" max="600" placeholder="104"></label>
+    </div>
+    <div class="form-row">
+      <label>Genre
+        <select name="genre">
+          <option>Drama</option><option>Comedy</option><option>Thriller</option><option>Action</option>
+          <option>Sci-Fi</option><option>Romance</option><option>Crime</option><option>Animation</option>
+          <option>Horror</option><option>Documentary</option><option>Other</option>
+        </select>
+      </label>
+      <label>Director<input name="director" maxlength="60" placeholder="Optional"></label>
+    </div>
+    <label>One-line note<textarea name="note" rows="2" maxlength="180" placeholder="Why is it on your list?"></textarea></label>
+    <p class="form-error" id="addError" role="alert" hidden></p>
+    <button class="spin-btn full" type="submit">Add to watchlist</button>
+  </form>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="script.js"></script>
+</body>
+</html>
